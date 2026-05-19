@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商業級圖資管理系統 - 前端模擬原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-sidebar: #020617;
+            --bg-card: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+            --accent-dim: rgba(16, 185, 129, 0.1);
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* 頂部權限切換器（Demo專用） */
+        .demo-switcher {
+            position: absolute; top: 15px; right: 20px; background: #000; padding: 6px 12px; border-radius: 20px;
+            display: flex; gap: 8px; align-items: center; z-index: 999; border: 1px solid var(--accent);
+        }
+        .demo-switcher span { font-size: 12px; color: var(--text-muted); font-weight: bold; }
+        .demo-btn { background: #1e293b; color: #fff; border: none; padding: 5px 12px; border-radius: 15px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .demo-btn.active { background: var(--accent); color: #000; font-weight: bold; }
+
+        /* Sidebar 樣式 */
+        .sidebar { width: 280px; background-color: var(--bg-sidebar); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 20px; justify-content: space-between; }
+        .brand { font-size: 20px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; margin-bottom: 30px; }
+        .brand i { color: var(--accent); }
+        
+        .menu-group { margin-bottom: 20px; }
+        .menu-title { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 10px; padding-left: 10px; font-weight: 700; }
+        .menu-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; color: var(--text-muted); text-decoration: none; border-radius: 8px; font-size: 14px; margin-bottom: 5px; transition: all 0.2s; cursor: pointer; }
+        .menu-item:hover { background-color: rgba(255, 255, 255, 0.05); color: var(--text-main); }
+        .menu-item.active { background-color: var(--bg-card); color: var(--text-main); border-left: 4px solid var(--accent); }
+        .menu-item i { width: 18px; font-size: 16px; }
+        .menu-item.active i { color: var(--accent); }
+
+        .user-profile { border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 40px; height: 40px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold; font-size: 16px; }
+        .user-info { font-size: 13px; }
+        .user-role { color: var(--accent); font-size: 11px; background: var(--accent-dim); padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 2px; font-weight: bold; font-family: 'JetBrains Mono', monospace; }
+
+        /* 主內容區 */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; background: #0b0f19; position: relative; }
+        .page-header { height: 75px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; padding: 0 30px; justify-content: space-between; background: var(--bg-sidebar); }
+        .page-title { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .page-title i { color: var(--accent); }
+        .view-panel { padding: 30px; flex-grow: 1; overflow-y: auto; display: none; }
+        .view-panel.active { display: block; }
+
+        /* 通用元件：表格與卡片 */
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; overflow: hidden; }
+        .btn { background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; transition: all 0.2s; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary { background: #334155; color: #fff; }
+        .btn-secondary:hover { background: #475569; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 15px; }
+        .data-table th, .data-table td { padding: 14px 12px; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+        .data-table th { color: var(--text-muted); font-weight: bold; background: rgba(0,0,0,0.3); border-bottom: 2px solid var(--border-color); }
+        .data-table tbody tr:hover { background-color: rgba(255, 255, 255, 0.02); }
+        
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--accent); }
+        .badge-blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+        .badge-purple { background: rgba(168, 85, 247, 0.2); color: var(--accent-purple); }
+        
+        /* Code 樣式 */
+        code { font-family: 'JetBrains Mono', monospace; background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 4px; color: #f43f5e; font-size: 13px; border: 1px solid rgba(255,255,255,0.05); }
+
+        /* 標註工作區佈局 (左圖右欄) */
+        .workspace { display: grid; grid-template-columns: 1fr 380px; gap: 20px; height: calc(100vh - 165px); }
+        
+        /* 畫布區域設計 */
+        .canvas-container { background: #151f32; border: 1px solid var(--border-color); border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; cursor: crosshair; user-select: none; }
+        .canvas-box { width: 90%; height: 90%; background: #22314d; border: 1px solid #475569; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #64748b; border-radius: 6px; background-size: 20px 20px; background-image: linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px); }
+        
+        /* Canvas 網格與指示器 */
+        .canvas-instructions { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--text-main); border: 1px solid var(--border-color); pointer-events: none; }
+        .canvas-instructions i { color: var(--accent); margin-right: 5px; }
+
+        /* 模擬實體 Bounding Box */
+        .bbox { position: absolute; border: 2px solid var(--accent); background: var(--accent-dim); box-shadow: 0 0 12px var(--accent); display: none; pointer-events: none; }
+        .bbox-label { position: absolute; top: -22px; left: -2px; background: var(--accent); color: #000; font-size: 11px; padding: 2px 6px; font-weight: bold; border-radius: 2px 2px 0 0; white-space: nowrap; }
+        
+        /* 繪製時的虛線框 */
+        .drag-box { position: absolute; border: 2px dashed var(--accent); background: rgba(16, 185, 129, 0.05); display: none; pointer-events: none; }
+
+        /* 右側標註控制面板 */
+        .control-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; color: var(--text-muted); font-weight: bold; display: flex; justify-content: space-between; }
+        .form-group label span { font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+        .form-group input, .form-group select { background: #0f172a; border: 1px solid var(--border-color); padding: 10px; border-radius: 6px; color: #fff; font-size: 14px; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--accent); outline: none; }
+        
+        /* 開關元件 */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #475569; transition: .3s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        /* Modals 彈窗設計 */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .modal { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 500px; max-width: 90%; padding: 30px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); transform: translateY(-20px); transition: transform 0.3s; }
+        .modal-overlay.active { display: flex; }
+        .modal-overlay.active .modal { transform: translateY(0); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        .modal-header h3 { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: var(--accent); }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 10px; }
+
+        /* Toast 吐司通知系統 */
+        .toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 10px; z-index: 2000; }
+        .toast { background: #1e293b; border: 1px solid var(--accent); padding: 12px 24px; border-radius: 8px; color: #fff; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 10px; animation: fadeInUp 0.3s, fadeOut 0.3s 2.7s forwards; }
+        .toast.error { border-color: var(--danger); }
+        .toast i { color: var(--accent); }
+        .toast.error i { color: var(--danger); }
+
+        /* 全域統計資訊列 (Dashboard) */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 25px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 15px; }
+        .stat-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.1); color: var(--accent); }
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); }
+        .stat-icon.purple { background: rgba(168, 85, 247, 0.1); color: var(--accent-purple); }
+        .stat-info .value { font-size: 22px; font-weight: bold; font-family: 'JetBrains Mono', monospace; }
+        .stat-info .label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* Animation */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* 上傳進度模擬 */
+        .progress-bar-container { width: 100%; height: 6px; background: #0f172a; border-radius: 3px; overflow: hidden; margin-top: 15px; display: none; }
+        .progress-bar { width: 0%; height: 100%; background: var(--accent); transition: width 0.1s; }
+        .upload-log { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-blue); background: #020617; padding: 12px; border-radius: 6px; margin-top: 15px; display: none; max-height: 120px; overflow-y: auto; border: 1px solid var(--border-color); }
+
+        /* Bitmask 設定展示器 */
+        .bitmask-visualizer { display: flex; gap: 4px; margin-top: 8px; }
+        .bit-box { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: #0f172a; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; font-family: 'JetBrains Mono', monospace; font-weight: bold; cursor: pointer; user-select: none; }
+        .bit-box.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Demo 權限切換器 -->
+    <div class="demo-switcher">
+        <span>模擬登入角色:</span>
+        <button class="demo-btn active" id="btn-role-admin" onclick="switchRole('admin')">Admin</button>
+        <button class="demo-btn" id="btn-role-su" onclick="switchRole('su')">Super User</button>
+        <button class="demo-btn" id="btn-role-user" onclick="switchRole('user')">User</button>
+    </div>
+
+    <!-- Sidebar 導覽列 -->
+    <div class="sidebar">
+        <div>
+            <div class="brand"><i class="fa-solid fa-layer-group"></i> <span>MapTag MVC</span></div>
+            
+            <!-- Admin 專屬選單 -->
+            <div class="menu-group" id="menu-admin">
+                <div class="menu-title">系統治理 (管理者)</div>
+                <a class="menu-item active" id="link-users" onclick="showPage('page-users')"><i class="fa-solid fa-users-gear"></i>使用者管理</a>
+                <a class="menu-item" id="link-groups" onclick="showPage('page-groups')"><i class="fa-solid fa-folder-tree"></i>群組架構維護</a>
+                <a class="menu-item" id="link-sys-settings" onclick="showPage('page-sys-settings')"><i class="fa-solid fa-sliders"></i>全域參數設定</a>
+            </div>
+
+            <!-- SU 專屬選單 -->
+            <div class="menu-group" id="menu-su">
+                <div class="menu-title">專案維運 (超級使用者)</div>
+                <a class="menu-item" id="link-projects" onclick="showPage('page-projects')"><i class="fa-solid fa-chart-gantt"></i>專案看板 Dashboard</a>
+                <a class="menu-item" id="link-upload" onclick="showPage('page-upload')"><i class="fa-solid fa-cloud-arrow-up"></i>高解析圖資上傳</a>
+                <a class="menu-item" id="link-members" onclick="showPage('page-members')"><i class="fa-solid fa-user-plus"></i>專案成員指派</a>
+            </div>
+
+            <!-- User 專屬選單 -->
+            <div class="menu-group" id="menu-user">
+                <div class="menu-title">日常作業 (一般使用者)</div>
+                <a class="menu-item" id="link-my-projects" onclick="showPage('page-my-projects')"><i class="fa-solid fa-folder-open"></i>被指派專案清單</a>
+                <a class="menu-item" id="link-workspace" onclick="showPage('page-workspace')"><i class="fa-solid fa-draw-polygon"></i>核心標註工作區</a>
+                <a class="menu-item" id="link-settings" onclick="showPage('page-settings')"><i class="fa-solid fa-user-lock"></i>個人密碼修改</a>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="avatar" id="user-avatar">A</div>
+            <div class="user-info">
+                <div id="user-name" style="font-weight: bold;">Super Admin</div>
+                <div class="user-role" id="role-tag">8-bit: 11111111</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主內容顯示區 -->
+    <div class="main-content">
+        <div class="page-header">
+            <div class="page-title" id="current-page-title"><i class="fa-solid fa-users-gear"></i> 使用者管理面板</div>
+            <div style="font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 15px;">
+                <div>解析度設定: <span style="color:var(--accent); font-weight: bold;" id="header-dpi">500 DPI</span></div>
+                <div>標註規則: <span style="color:var(--accent); font-weight: bold;" id="header-order">逆時針順序</span></div>
+            </div>
+        </div>
+
+        <!-- 1. 使用者管理頁面 (Admin) -->
+        <div class="view-panel active" id="page-users">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-info">
+                        <div class="value" id="stats-total-users">3</div>
+                        <div class="label">全系統帳號數</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i class="fa-solid fa-user-check"></i></div>
+                    <div class="stat-info">
+                        <div class="value">100%</div>
+                        <div class="label">帳號啟用率</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="stat-info">
+                        <div class="value" id="stats-admin-bit">255 (Full)</div>
+                        <div class="label">最高管理者遮罩</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 4px;">帳號清單與權限生命週期</h3>
+                    <p style="color: var(--text-muted); font-size: 13px;">本系統屬「封閉式環境」，僅限系統管理者手動核發與設定啟用狀態。</p>
+                </div>
+                <button class="btn" onclick="openModal('modal-add-user')"><i class="fa-solid fa-user-plus"></i> 手動核發新帳號</button>
+            </div>
+            <div class="card">
+                <table class="data-table" id="users-table">
+                    <thead>
+                        <tr>
+                            <th>帳號名稱</th>
+                            <th>所屬群組</th>
+                            <th>8-bit 權限遮罩碼</th>
+                            <th>最後登入時間</th>
+                            <th>狀態控制 (啟用/禁用)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-tbody">
+                        <!-- 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. 群組設定頁面 (Admin) -->
+        <div class="view-panel" id="page-groups">
+            <div style="margin-bottom:20px;">
+                <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 4px;">群組隔離架構維護</h3>
+                <p style="color: var(--text-muted); font-size: 13px;">以「群組 (Group)」為核心實施資料隔離，非該群組成員無法越界撈取專案資料。</p>
+            </div>
+            <div class="card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>群組編號</th>
+                            <th>群組名稱</th>
+                            <th>系統功能描述與定位</th>
+                            <th>關聯專案實體</th>
+                        </tr>
+                    </thead>
+                    <tbody id="groups-tbody">
+                        <!-- 靜態初始，呼應群組核心 -->
+                        <tr>
+                            <td><code>GRP-001</code></td>
+                            <td style="font-weight: bold; color: var(--accent);">GRP_Architecture_01</td>
+                            <td>負責北區大屯山高解析建築圖資標註工作</td>
+                            <td><span class="badge badge-blue">p_a1b2c3d4 (新北捷運)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>GRP-002</code></td>
+                            <td style="font-weight: bold; color: var(--accent-purple);">GRP_Cadastral_02</td>
+                            <td>負責中區高精地籍圖自動化光學辨識 (OCR)</td>
+                            <td><span class="badge badge-purple">p_f9e8d7c6 (桃園航空)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. 全域參數設定 (Admin) -->
+        <div class="view-panel" id="page-sys-settings">
+            <div class="card" style="max-width: 600px;">
+                <h3 style="font-size:18px; margin-bottom:20px; color:var(--accent); border-bottom:1px solid var(--border-color); padding-bottom:10px;"><i class="fa-solid fa-sliders"></i> 全域系統底層設定</h3>
+                
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label>PDF 轉檔固定解析度 (400 ~ 600 DPI)</label>
+                    <div style="display:flex; align-items:center; gap:15px; margin-top:5px;">
+                        <input type="range" id="dpi-slider" min="400" max="600" step="50" value="500" style="flex-grow:1; accent-color:var(--accent);" oninput="updateDpiVal(this.value)">
+                        <span style="font-family:'JetBrains Mono', monospace; font-weight:bold; color:var(--accent); font-size:16px;" id="dpi-value">500 DPI</span>
+                    </div>
+                    <p style="color:var(--text-muted); font-size:12px; margin-top:4px;">高解析度圖資確保前端 Canvas 座標畫框時文字清晰、OCR 辨識度最大化。</p>
+                </div>
+
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label>標籤抓取點排序規則</label>
+                    <select id="select-order" onchange="updateOrderVal(this.value)">
+                        <option value="逆時針順序" selected>逆時針順序 (Top-Left -> Bottom-Left -> Bottom-Right)</option>
+                        <option value="順時針順序">順時針順序 (Top-Left -> Top-Right -> Bottom-Right)</option>
+                    </select>
+                    <p style="color:var(--text-muted); font-size:12px; margin-top:4px;">規範座標數值錄入資料庫時的點位繼承對齊演算順序。</p>
+                </div>
+
+                <button class="btn" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk"></i> 儲存全域參數</button>
+            </div>
+        </div>
+
+        <!-- 4. 專案看板 Dashboard (SU/Admin) -->
+        <div class="view-panel" id="page-projects">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i class="fa-solid fa-diagram-project"></i></div>
+                    <div class="stat-info">
+                        <div class="value" id="stats-total-projects">2</div>
+                        <div class="label">專案總數</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fa-solid fa-images"></i></div>
+                    <div class="stat-info">
+                        <div class="value">2,270 張</div>
+                        <div class="label">圖資影像累計</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 4px;">Group_Project 多租戶看板</h3>
+                    <p style="color: var(--text-muted); font-size: 13px;">超級使用者 (SU) 僅能看見、指派與分配本身權限所屬之群組專案。</p>
+                </div>
+                <button class="btn" onclick="openModal('modal-add-project')"><i class="fa-solid fa-folder-plus"></i> 新增群組專案</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:20px;" id="projects-grid">
+                <!-- 動態載入專案卡片 -->
+            </div>
+        </div>
+
+        <!-- 5. 高解析圖資上傳 (SU/Admin) -->
+        <div class="view-panel" id="page-upload">
+            <div class="card" style="max-width: 650px; margin: 0 auto;">
+                <h3 style="margin-bottom:20px; font-size:18px; color:var(--accent); border-bottom:1px solid var(--border-color); padding-bottom:10px;"><i class="fa-solid fa-file-pdf"></i> PDF 原型圖資轉換中心</h3>
+                
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label>指定目標載入專案 (自動載入專案對應編號)</label>
+                    <select id="upload-project-select">
+                        <!-- 動態專案載入 -->
+                    </select>
+                </div>
+
+                <div style="border: 2px dashed var(--border-color); padding:50px; text-align:center; border-radius:12px; background: rgba(0,0,0,0.2); cursor: pointer;" onclick="simulatePdfUpload()">
+                    <i class="fa-solid fa-file-import" style="font-size:48px; color:var(--text-muted); margin-bottom:15px; display:block;"></i>
+                    <p style="font-size:15px; font-weight:bold; margin-bottom:5px;">點擊此處模擬選擇 PDF 檔案上傳</p>
+                    <p style="font-size:12px; color:var(--text-muted)">支援多頁式 PDF，自動強制依 DPI 轉為對應圖資</p>
+                    
+                    <div style="background: rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.2); padding:10px; border-radius:6px; margin-top:20px; text-align:left; font-size:11.5px; color:var(--accent)">
+                        <i class="fa-solid fa-triangle-exclamation"></i> <b>商業級防衝突邏輯：</b>上傳時後端自動將檔名「Hash 雜湊重命名化」（例如 <code>file_7fa9.pdf</code>），防止同檔名覆蓋並加強封閉鏈接安全性。
+                    </div>
+                </div>
+
+                <!-- 進度與上傳日誌 -->
+                <div class="progress-bar-container" id="upload-progress-container">
+                    <div class="progress-bar" id="upload-progress-bar"></div>
+                </div>
+                <div class="upload-log" id="upload-log"></div>
+            </div>
+        </div>
+
+        <!-- 6. 專案成員指派 (SU/Admin) -->
+        <div class="view-panel" id="page-members">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 4px;">專案人力指派管理</h3>
+                    <p style="color: var(--text-muted); font-size: 13px;">將群組內的一般使用者（User）配置進入特定專案，限制其僅能處理該專案圖資。</p>
+                </div>
+                <button class="btn" onclick="openModal('modal-assign-member')"><i class="fa-solid fa-user-tag"></i> 進行成員指派</button>
+            </div>
+            <div class="card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>專案名稱</th>
+                            <th>專案 Hash ID</th>
+                            <th>被指派作業人員 (User)</th>
+                            <th>所屬隔離群組</th>
+                        </tr>
+                    </thead>
+                    <tbody id="member-assignments-tbody">
+                        <!-- 靜態與動態成員指派 -->
+                        <tr>
+                            <td style="font-weight: bold;">新北捷運線路圖資標註</td>
+                            <td><code>p_a1b2c3d4</code></td>
+                            <td><span class="badge badge-success">op_operator_99</span></td>
+                            <td>GRP_Architecture_01</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold;">桃園航空城地籍圖預處理</td>
+                            <td><code>p_f9e8d7c6</code></td>
+                            <td><span class="badge badge-purple">op_operator_99</span></td>
+                            <td>GRP_Cadastral_02</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 7. 被指派專案清單 (User) -->
+        <div class="view-panel" id="page-my-projects">
+            <div style="margin-bottom:25px;">
+                <h3 style="font-size: 16px; font-weight: bold; margin-bottom: 4px;">我的專案作業清單</h3>
+                <p style="color: var(--text-muted); font-size: 13px;">隔離保護：此處僅會列出所屬群組或已被明確「指派授權」可作業之項目。</p>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:20px;" id="user-my-projects-grid">
+                <!-- 動態過濾 User 專用專案 -->
+            </div>
+        </div>
+
+        <!-- 8. 核心標註工作區 (All / User核心) -->
+        <div class="view-panel" id="page-workspace">
+            <div class="workspace">
+                <!-- 左側 Canvas 區 -->
+                <div class="canvas-container" id="canvas-container">
+                    <div class="canvas-instructions">
+                        <i class="fa-solid fa-mouse"></i> 滑鼠「點擊並按住拖曳」即可在 500 DPI 圖資上自訂座標畫框
+                    </div>
+                    
+                    <div class="canvas-box" id="canvas-box">
+                        <i class="fa-solid fa-map-location-dot" style="font-size: 64px; color: rgba(255,255,255,0.1); margin-bottom:15px;"></i>
+                        <span style="font-size:14px; font-weight:bold; color: rgba(255,255,255,0.15); letter-spacing:1px;">HIGH RES 500 DPI CANVAS</span>
+                        <span style="font-size:11px; color: rgba(16,185,129,0.3); font-family:'JetBrains Mono'; margin-top:5px;" id="canvas-info-banner">Active PDF Rendered File</span>
+                        
+                        <!-- 實體 bounding box -->
+                        <div class="bbox" id="active-bbox">
+                            <span class="bbox-label" id="active-bbox-label">標籤 B (細部切圖)</span>
+                        </div>
+                        
+                        <!-- 繪製動態虛線框 -->
+                        <div class="drag-box" id="drag-box"></div>
+                    </div>
+                </div>
+
+                <!-- 右側控制欄 -->
+                <div class="control-panel">
+                    <div>
+                        <h4 style="font-size:13px; font-weight:bold; margin-bottom:10px; color:var(--text-muted)">樹狀標籤階層關係</h4>
+                        <div style="background:#0f172a; padding:12px; border-radius:8px; font-size:13px; border:1px solid var(--border-color);">
+                            <div style="font-weight:bold; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-image" style="color:var(--accent-blue)"></i> 📌 標籤 A (主原圖樣張)
+                            </div>
+                            <div style="padding-left:20px; color:var(--accent); margin-top:8px; font-weight:bold; display:flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-folder-open"></i> └ 📂 標籤 B (當前畫布標定切圖)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>標籤名稱</label>
+                        <input type="text" id="ws-label-name" value="B-04區塊門牌">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>系統識別別名 (Alias)</label>
+                        <input type="text" id="ws-label-alias" value="Zone_B_Plate">
+                    </div>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label>起點 X <span>Coord_X</span></label>
+                            <input type="text" id="ws-coord-x" value="120px" readonly style="color:var(--accent); font-family:'JetBrains Mono';">
+                        </div>
+                        <div class="form-group">
+                            <label>起點 Y <span>Coord_Y</span></label>
+                            <input type="text" id="ws-coord-y" value="310px" readonly style="color:var(--accent); font-family:'JetBrains Mono';">
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label>寬度 W <span>Width</span></label>
+                            <input type="text" id="ws-coord-w" value="140px" readonly style="color:var(--accent); font-family:'JetBrains Mono';">
+                        </div>
+                        <div class="form-group">
+                            <label>高度 H <span>Height</span></label>
+                            <input type="text" id="ws-coord-h" value="80px" readonly style="color:var(--accent); font-family:'JetBrains Mono';">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>AI / OCR 辨識物理尺寸數值修正</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" id="ws-ocr-val" value="142.5" style="flex-grow:1; font-family:'JetBrains Mono';">
+                            <select id="ws-ocr-unit" style="width:90px;"><option value="mm">mm</option><option value="cm" selected>cm</option></select>
+                        </div>
+                    </div>
+
+                    <button class="btn" style="width:100%; justify-content:center; margin-top:10px;" onclick="confirmOcrData()"><i class="fa-solid fa-square-check"></i> 確認 OCR 數據並錄入庫</button>
+                    <p style="font-size:11px; color:var(--text-muted); text-align:center;"><i class="fa-solid fa-clock-rotate-left"></i> 座標依<b>逆時針邏輯</b>自動轉換標準化格式</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. 個人設定 - 修改個人密碼 (User) -->
+        <div class="view-panel" id="page-settings">
+            <div class="card" style="max-width: 500px; margin: 0 auto;">
+                <h3 style="font-size:18px; margin-bottom:20px; color:var(--accent); border-bottom:1px solid var(--border-color); padding-bottom:10px;"><i class="fa-solid fa-key"></i> 修改個人密碼</h3>
+                <p style="color:var(--text-muted); font-size:13px; margin-bottom:20px;">封閉式環境設定：一般使用者僅允許執行密碼變更，其餘欄位設定均由 Admin 控管限制。</p>
+                
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label>輸入當前舊密碼</label>
+                    <input type="password" placeholder="••••••••">
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label>輸入新密碼</label>
+                    <input type="password" placeholder="至少 8 位字元限制">
+                </div>
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label>再次確認新密碼</label>
+                    <input type="password" placeholder="驗證二次密碼輸入一致">
+                </div>
+
+                <button class="btn" onclick="savePassword()"><i class="fa-solid fa-shield-check"></i> 確認修改密碼</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals 區塊 -->
+    <!-- 1. 新增使用者 Modal -->
+    <div class="modal-overlay" id="modal-add-user">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-plus"></i> 手動核發系統帳號</h3>
+                <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="closeModal('modal-add-user')"></i>
+            </div>
+            <div class="form-group">
+                <label>帳號名稱</label>
+                <input type="text" id="add-user-name" placeholder="請輸入使用者帳號 (如 op_operator_02)">
+            </div>
+            <div class="form-group">
+                <label>所屬隔離群組</label>
+                <select id="add-user-group">
+                    <option value="GRP_Architecture_01">GRP_Architecture_01 (群組一)</option>
+                    <option value="GRP_Cadastral_02">GRP_Cadastral_02 (群組二)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>權限分配 (8-bit 權限碼設定)</label>
+                <div class="bitmask-visualizer" id="user-bit-visualizer">
+                    <div class="bit-box active" onclick="toggleBit(0)">1</div>
+                    <div class="bit-box" onclick="toggleBit(1)">0</div>
+                    <div class="bit-box" onclick="toggleBit(2)">0</div>
+                    <div class="bit-box" onclick="toggleBit(3)">0</div>
+                    <div class="bit-box" onclick="toggleBit(4)">0</div>
+                    <div class="bit-box" onclick="toggleBit(5)">0</div>
+                    <div class="bit-box" onclick="toggleBit(6)">0</div>
+                    <div class="bit-box" onclick="toggleBit(7)">0</div>
+                </div>
+                <p style="color:var(--text-muted); font-size:11px; margin-top:5px;">當前選定 Mask: <code id="add-user-bitmask-text">10000000</code></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-add-user')">取消</button>
+                <button class="btn" onclick="addNewUser()">確認建立</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 新增專案 Modal -->
+    <div class="modal-overlay" id="modal-add-project">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-folder-plus"></i> 建立全新群組專案</h3>
+                <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="closeModal('modal-add-project')"></i>
+            </div>
+            <div class="form-group">
+                <label>專案名稱</label>
+                <input type="text" id="add-project-name" placeholder="請輸入專案名稱 (如 台北特定建案測量)">
+            </div>
+            <div class="form-group">
+                <label>指派負責群組</label>
+                <select id="add-project-group">
+                    <option value="GRP_Architecture_01">GRP_Architecture_01 (群組一)</option>
+                    <option value="GRP_Cadastral_02">GRP_Cadastral_02 (群組二)</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-add-project')">取消</button>
+                <button class="btn" onclick="addNewProject()">生成專案 (自動 Hash 編號)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 成員指派 Modal -->
+    <div class="modal-overlay" id="modal-assign-member">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-tag"></i> 成員指派設定</h3>
+                <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="closeModal('modal-assign-member')"></i>
+            </div>
+            <div class="form-group">
+                <label>選擇專案</label>
+                <select id="assign-project-select">
+                    <!-- 動態載入專案 -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label>選擇群組內 User 帳號</label>
+                <select id="assign-user-select">
+                    <!-- 動態載入使用者 -->
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-assign-member')">取消</button>
+                <button class="btn" onclick="assignMember()">確定配置指派</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 模擬全域資料庫狀態 (State) ---
+        let currentRole = 'admin';
+        let currentDpi = '500 DPI';
+        let currentOrder = '逆時針順序';
+
+        let users = [
+            { name: 'admin_root', group: 'Global_System', bitmask: '11111111', lastLogin: '剛剛', active: true },
+            { name: 'su_manager_01', group: 'GRP_Architecture_01', bitmask: '01111000', lastLogin: '2 小時前', active: true },
+            { name: 'op_operator_99', group: 'GRP_Architecture_01', bitmask: '00001110', lastLogin: '1 天前', active: true }
+        ];
+
+        let projects = [
+            { name: '新北捷運線路圖資標註', group: 'GRP_Architecture_01', hash: 'p_a1b2c3d4', count: 1420, progress: '64%', status: '進行中' },
+            { name: '桃園航空城地籍圖預處理', group: 'GRP_Cadastral_02', hash: 'p_f9e8d7c6', count: 850, progress: '12%', status: '進行中' }
+        ];
+
+        // --- 初始化頁面 ---
+        window.onload = function() {
+            renderUsers();
+            renderProjects();
+            updateUploadSelects();
+            initCanvasEvents();
+            switchRole('admin'); // 預設進來是 Admin
+        };
+
+        // --- Toast 通知系統 ---
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'error' : ''}`;
+            toast.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-xmark' : 'fa-circle-check'}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        // --- UI 控制：Role 權限切換核心邏輯 ---
+        function switchRole(role) {
+            currentRole = role;
+            
+            // 重置 Demo 切換按鈕狀態
+            document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-role-${role}`).classList.add('active');
+
+            // 取得 Sidebar 的 Menu 元素
+            const menuAdmin = document.getElementById('menu-admin');
+            const menuSu = document.getElementById('menu-su');
+            const menuUser = document.getElementById('menu-user');
+            
+            const avatar = document.getElementById('user-avatar');
+            const name = document.getElementById('user-name');
+            const roleTag = document.getElementById('role-tag');
+
+            // 依角色隱藏/顯示 Sidebar 功能選單 (完全實踐封閉隔離與三層權限設計)
+            if (role === 'admin') {
+                menuAdmin.style.display = 'block';
+                menuSu.style.display = 'block';
+                menuUser.style.display = 'block';
+                
+                avatar.textContent = 'A';
+                avatar.style.background = 'var(--accent)';
+                name.textContent = 'Super Admin';
+                roleTag.textContent = '8-bit: 11111111';
+                showPage('page-users');
+            } else if (role === 'su') {
+                menuAdmin.style.display = 'none';
+                menuSu.style.display = 'block';
+                menuUser.style.display = 'none'; // Super User 關注管理
+                
+                avatar.textContent = 'SU';
+                avatar.style.background = 'var(--accent-blue)';
+                name.textContent = 'su_manager_01';
+                roleTag.textContent = '8-bit: 01111000';
+                showPage('page-projects');
+            } else if (role === 'user') {
+                menuAdmin.style.display = 'none';
+                menuSu.style.display = 'none';
+                menuUser.style.display = 'block'; // 一般作業員僅專注其任務
+                
+                avatar.textContent = 'U';
+                avatar.style.background = 'var(--accent-purple)';
+                name.textContent = 'op_operator_99';
+                roleTag.textContent = '8-bit: 00001110';
+                showPage('page-my-projects');
+            }
+        }
+
+        // --- UI 控制：頁面切換 ---
+        function showPage(pageId) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            
+            document.getElementById(pageId).classList.add('active');
+            
+            // 同步亮起 Sidebar 對應的選單按鈕
+            const activeItem = Array.from(document.querySelectorAll('.menu-item')).find(m => m.getAttribute('onclick').includes(pageId));
+            if (activeItem) activeItem.classList.add('active');
+
+            // 改標題
+            const titles = {
+                'page-users': '<i class="fa-solid fa-users-gear"></i> 使用者管理面板',
+                'page-groups': '<i class="fa-solid fa-folder-tree"></i> 群組隔離架構維護',
+                'page-sys-settings': '<i class="fa-solid fa-sliders"></i> 全域系統底層設定',
+                'page-projects': '<i class="fa-solid fa-chart-gantt"></i> 專案看板 Dashboard',
+                'page-upload': '<i class="fa-solid fa-cloud-arrow-up"></i> 高解析圖資上傳轉換區',
+                'page-members': '<i class="fa-solid fa-user-plus"></i> 專案成員指派配置',
+                'page-my-projects': '<i class="fa-solid fa-folder-open"></i> 作業專案清單',
+                'page-workspace': '<i class="fa-solid fa-draw-polygon"></i> 核心標註工作台 (左圖右欄)',
+                'page-settings': '<i class="fa-solid fa-user-lock"></i> 個人帳密封閉更動頁面'
+            };
+            document.getElementById('current-page-title').innerHTML = titles[pageId] || 'MapTag MVC';
+
+            // 進入 Workspace 時同步目前 bounding box 的座標至右側
+            if (pageId === 'page-workspace') {
+                updateWsInputsFromBbox();
+            }
+        }
+
+        // --- Modals 控制 ---
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+            if (modalId === 'modal-assign-member') {
+                populateAssignOptions();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // --- 8-bit 位元開關控制 (Admin 用) ---
+        let currentAddUserBitmask = [1,0,0,0,0,0,0,0];
+        function toggleBit(index) {
+            currentAddUserBitmask[index] = currentAddUserBitmask[index] === 1 ? 0 : 1;
+            const bitboxes = document.querySelectorAll('#user-bit-visualizer .bit-box');
+            bitboxes[index].textContent = currentAddUserBitmask[index];
+            if (currentAddUserBitmask[index] === 1) {
+                bitboxes[index].classList.add('active');
+            } else {
+                bitboxes[index].classList.remove('active');
+            }
+            document.getElementById('add-user-bitmask-text').textContent = currentAddUserBitmask.join('');
+        }
+
+        // --- Admin 功能: 手動核發使用者 ---
+        function addNewUser() {
+            const nameInput = document.getElementById('add-user-name').value.trim();
+            const groupSelect = document.getElementById('add-user-group').value;
+            const bitmask = currentAddUserBitmask.join('');
+
+            if (!nameInput) {
+                showToast('請輸入有效的使用者帳號名稱', true);
+                return;
+            }
+
+            users.push({
+                name: nameInput,
+                group: groupSelect,
+                bitmask: bitmask,
+                lastLogin: '無',
+                active: true
+            });
+
+            showToast(`帳號 ${nameInput} 核發建立成功！預設密碼已指派。`);
+            document.getElementById('add-user-name').value = '';
+            closeModal('modal-add-user');
+            renderUsers();
+        }
+
+        function toggleUserActive(index) {
+            users[index].active = !users[index].active;
+            showToast(`帳號 ${users[index].name} 已變更為: ${users[index].active ? '啟用' : '禁用'}`);
+        }
+
+        function renderUsers() {
+            const tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = '';
+            users.forEach((u, index) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold;">${u.name}</td>
+                        <td><span class="badge ${u.group.includes('Architecture') ? 'badge-blue' : 'badge-purple'}">${u.group}</span></td>
+                        <td><code>${u.bitmask}</code></td>
+                        <td>${u.lastLogin}</td>
+                        <td>
+                            <label class="switch">
+                                <input type="checkbox" ${u.active ? 'checked' : ''} onchange="toggleUserActive(${index})">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('stats-total-users').textContent = users.length;
+        }
+
+        // --- Admin 功能: 全域系統設定 ---
+        function updateDpiVal(val) {
+            document.getElementById('dpi-value').textContent = val + ' DPI';
+        }
+        function updateOrderVal(val) {
+            currentOrder = val;
+        }
+        function saveSettings() {
+            currentDpi = document.getElementById('dpi-slider').value + ' DPI';
+            document.getElementById('header-dpi').textContent = currentDpi;
+            document.getElementById('header-order').textContent = currentOrder;
+            document.getElementById('canvas-info-banner').textContent = `當前載入規格：原始 PDF 轉 ${currentDpi} 高解析度影像`;
+            showToast('全域轉檔解析度與標註點序儲存更新成功！');
+        }
+
+        // --- SU 功能: 建立專案與 Hash 隨機亂數防衝突邏輯 ---
+        function addNewProject() {
+            const nameInput = document.getElementById('add-project-name').value.trim();
+            const groupSelect = document.getElementById('add-project-group').value;
+
+            if (!nameInput) {
+                showToast('請輸入有效的專案名稱', true);
+                return;
+            }
+
+            // 隨機生成 8 碼 Hash 碼（實施 Hash Code 防衝突命名模擬）
+            const randomHash = 'p_' + Math.random().toString(16).substring(2, 10);
+
+            projects.push({
+                name: nameInput,
+                group: groupSelect,
+                hash: randomHash,
+                count: 0,
+                progress: '0%',
+                status: '進行中'
+            });
+
+            showToast(`專案「${nameInput}」已成功建置！`);
+            document.getElementById('add-project-name').value = '';
+            closeModal('modal-add-project');
+            renderProjects();
+            updateUploadSelects();
+        }
+
+        function renderProjects() {
+            // 看板大廳 Grid
+            const grid = document.getElementById('projects-grid');
+            grid.innerHTML = '';
+            projects.forEach(p => {
+                grid.innerHTML += `
+                    <div class="card">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
+                            <span class="badge badge-success">${p.status}</span>
+                            <span style="font-size:12px; color:var(--text-muted)">專案編號 Hash: <code>${p.hash}</code></span>
+                        </div>
+                        <h3 style="font-size:18px; margin-bottom:10px; color: var(--text-main);">${p.name}</h3>
+                        <p style="font-size:14px; color:var(--text-muted);">指派負責群組: <b>${p.group}</b></p>
+                        <div style="margin-top:15px; font-size:13px; color:var(--accent); font-weight: bold;">
+                            圖片總量: ${p.count} 張 | 當前標註進度: ${p.progress}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 被指派專案清單 Grid (一般使用者僅看見 GRP_Architecture_01 專案，體現隔離保護)
+            const userGrid = document.getElementById('user-my-projects-grid');
+            userGrid.innerHTML = '';
+            projects.forEach(p => {
+                if (p.group === 'GRP_Architecture_01') {
+                    userGrid.innerHTML += `
+                        <div class="card" style="border-left: 4px solid var(--accent-purple);">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
+                                <span class="badge badge-purple">作業指派</span>
+                                <span style="font-size:12px; color:var(--text-muted)">Hash: <code>${p.hash}</code></span>
+                            </div>
+                            <h3 style="font-size:18px; margin-bottom:10px;">${p.name}</h3>
+                            <p style="font-size:13px; color:var(--text-muted)">已核發權限給您所屬的：GRP_Architecture_01</p>
+                            <button class="btn btn-secondary" style="margin-top: 15px; padding:6px 12px; font-size:12px;" onclick="showPage('page-workspace')">
+                                <i class="fa-solid fa-pen-to-square"></i> 進入標註區作業
+                            </button>
+                        </div>
+                    `;
+                }
+            });
+
+            document.getElementById('stats-total-projects').textContent = projects.length;
+        }
+
+        // --- SU 功能: 下拉選單資料流綁定 ---
+        function updateUploadSelects() {
+            const uploadSelect = document.getElementById('upload-project-select');
+            uploadSelect.innerHTML = '';
+            projects.forEach(p => {
+                uploadSelect.innerHTML += `<option value="${p.hash}">${p.name} (${p.hash})</option>`;
+            });
+        }
+
+        function populateAssignOptions() {
+            const projSelect = document.getElementById('assign-project-select');
+            projSelect.innerHTML = '';
+            projects.forEach(p => {
+                projSelect.innerHTML += `<option value="${p.hash}">${p.name}</option>`;
+            });
+
+            const userSelect = document.getElementById('assign-user-select');
+            userSelect.innerHTML = '';
+            users.forEach(u => {
+                if (u.name !== 'admin_root') {
+                    userSelect.innerHTML += `<option value="${u.name}">${u.name} [${u.group}]</option>`;
+                }
+            });
+        }
+
+        function assignMember() {
+            const projectText = document.getElementById('assign-project-select').value;
+            const userText = document.getElementById('assign-user-select').value;
+            const tbody = document.getElementById('member-assignments-tbody');
+
+            const projObj = projects.find(p => p.hash === projectText);
+            const userObj = users.find(u => u.name === userText);
+
+            // 追加新資料至表格
+            tbody.innerHTML += `
+                <tr>
+                    <td style="font-weight: bold;">${projObj.name}</td>
+                    <td><code>${projObj.hash}</code></td>
+                    <td><span class="badge badge-purple">${userObj.name}</span></td>
+                    <td>${userObj.group}</td>
+                </tr>
+            `;
+
+            showToast(`已成功將成員 ${userObj.name} 分配至專案 ${projObj.name}。`);
+            closeModal('modal-assign-member');
+        }
+
+        // --- SU 功能: 檔案上傳及後端隨機亂數命名防衝突模擬 ---
+        function simulatePdfUpload() {
+            const selectProj = document.getElementById('upload-project-select').value;
+            const container = document.getElementById('upload-progress-container');
+            const bar = document.getElementById('upload-progress-bar');
+            const log = document.getElementById('upload-log');
+
+            container.style.display = 'block';
+            log.style.display = 'block';
+            bar.style.width = '0%';
+            log.innerHTML = `[INFO] 開始解析 PDF 檔案結構...<br>[INFO] 目標專案：${selectProj}<br>`;
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 20) + 10;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    
+                    // 執行模擬 Hash 自動改名規則
+                    const sourceName = "原廠工程設計藍圖_A0_Final.pdf";
+                    const randomSuffix = Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+                    const hashedName = `spec_${randomSuffix}.pdf`;
+
+                    log.innerHTML += `[SUCCESS] 100% 解析完成！固定 ${currentDpi} 切圖成功！<br>`;
+                    log.innerHTML += `<span style="color:var(--accent);">[安全性機制] 重命名防衝突：<br>原始: "${sourceName}" -> 重新雜湊命名: "<b>${hashedName}</b>"</span><br>`;
+                    log.innerHTML += `[SUCCESS] 實體檔案與 ${selectProj} 關聯表單儲存成功。`;
+                    
+                    showToast('PDF 圖資上傳並轉檔自動 Hash 重命名成功！');
+
+                    // 更新專案圖片數量
+                    const proj = projects.find(p => p.hash === selectProj);
+                    if (proj) {
+                        proj.count += 12; // 模擬隨機增加頁數
+                        renderProjects();
+                    }
+                }
+                bar.style.width = progress + '%';
+            }, 300);
+        }
+
+        // --- User 核心功能: Canvas 點選繪製畫框標註交互邏輯 ---
+        let isDrawing = false;
+        let startX, startY;
+        let bboxX = 120, bboxY = 160, bboxW = 140, bboxH = 80; // 初始預設座標
+
+        function initCanvasEvents() {
+            const canvasContainer = document.getElementById('canvas-container');
+            const canvasBox = document.getElementById('canvas-box');
+            const dragBox = document.getElementById('drag-box');
+            const activeBbox = document.getElementById('active-bbox');
+
+            canvasBox.addEventListener('mousedown', function(e) {
+                isDrawing = true;
+                const rect = canvasBox.getBoundingClientRect();
+                startX = e.clientX - rect.left;
+                startY = e.clientY - rect.top;
+
+                dragBox.style.left = startX + 'px';
+                dragBox.style.top = startY + 'px';
+                dragBox.style.width = '0px';
+                dragBox.style.height = '0px';
+                dragBox.style.display = 'block';
+            });
+
+            canvasBox.addEventListener('mousemove', function(e) {
+                if (!isDrawing) return;
+                const rect = canvasBox.getBoundingClientRect();
+                const currentX = e.clientX - rect.left;
+                const currentY = e.clientY - rect.top;
+
+                const width = currentX - startX;
+                const height = currentY - startY;
+
+                dragBox.style.width = Math.abs(width) + 'px';
+                dragBox.style.height = Math.abs(height) + 'px';
+                dragBox.style.left = (width > 0 ? startX : currentX) + 'px';
+                dragBox.style.top = (height > 0 ? startY : currentY) + 'px';
+            });
+
+            canvasBox.addEventListener('mouseup', function(e) {
+                if (!isDrawing) return;
+                isDrawing = false;
+
+                const rect = canvasBox.getBoundingClientRect();
+                const currentX = e.clientX - rect.left;
+                const currentY = e.clientY - rect.top;
+
+                bboxW = Math.abs(currentX - startX);
+                bboxH = Math.abs(currentY - startY);
+                bboxX = currentX > startX ? startX : currentX;
+                bboxY = currentY > startY ? startY : currentY;
+
+                dragBox.style.display = 'none';
+
+                if (bboxW > 10 && bboxH > 10) {
+                    // 更新實體 bounding box 位置
+                    activeBbox.style.left = bboxX + 'px';
+                    activeBbox.style.top = bboxY + 'px';
+                    activeBbox.style.width = bboxW + 'px';
+                    activeBbox.style.height = bboxH + 'px';
+                    activeBbox.style.display = 'block';
+
+                    updateWsInputsFromBbox();
+                    showToast('全新標註框選完成，動態座標獲取。');
+                }
+            });
+        }
+
+        function updateWsInputsFromBbox() {
+            // 更新右側控制面板的數值 ( Dpi-Aware )
+            document.getElementById('ws-coord-x').value = Math.round(bboxX) + ' px';
+            document.getElementById('ws-coord-y').value = Math.round(bboxY) + ' px';
+            document.getElementById('ws-coord-w').value = Math.round(bboxW) + ' px';
+            document.getElementById('ws-coord-h').value = Math.round(bboxH) + ' px';
+        }
+
+        // --- User 功能: 密碼更動與 OCR 辨識錄入確認 ---
+        function confirmOcrData() {
+            const alias = document.getElementById('ws-label-alias').value;
+            const sizeVal = document.getElementById('ws-ocr-val').value;
+            const unit = document.getElementById('ws-ocr-unit').value;
+
+            showToast(`標籤 [${alias}] 數據已被人工確認核對！OCR 解析物理數值: ${sizeVal} ${unit}`);
+        }
+
+        function savePassword() {
+            showToast('個人密碼變更儲存成功！下回登入請使用新設密碼。');
+        }
+    </script>
+</body>
+</html>
